@@ -440,6 +440,10 @@ async function _liquidateAccountAndSellWithGenericLiquidity(
         marketToOracleMap,
         { isLiquidation: true, isVaporizable },
       );
+      Logger.info({
+        message: 'Zap outputs for async liquidations:',
+        zapOutputs: outputs,
+      });
     }
 
     if (outputs.length === 0) {
