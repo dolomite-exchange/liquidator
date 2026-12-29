@@ -5,6 +5,7 @@ import { address, BigNumber } from '@dolomite-exchange/dolomite-margin';
 import { Network } from '@dolomite-exchange/zap-sdk';
 import v8 from 'v8';
 import { getTimestampToBlockNumberMap, getTotalYield } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { dolomite } from '../src/helpers/web3';
 import Logger from '../src/lib/logger';
 
@@ -34,7 +35,7 @@ async function start() {
   Logger.info({
     message: 'Get LP Yield Configuration:',
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
     subgraphBlocksUrl: process.env.SUBGRAPH_BLOCKS_URL,
     userAddress,
   });

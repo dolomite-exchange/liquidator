@@ -9,6 +9,7 @@ import { INTEGERS } from '@dolomite-exchange/dolomite-margin/dist/src/lib/Consta
 import sleep from '@dolomite-exchange/zap-sdk/dist/__tests__/helpers/sleep';
 import v8 from 'v8';
 import { getDolomiteRiskParams } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { getGasPriceWeiWithModifications, updateGasPrice } from '../src/helpers/gas-price-helpers';
 import { dolomite, loadAccounts } from '../src/helpers/web3';
 import { getAccountRiskOverride } from '../src/lib/account-risk-override-getter';
@@ -96,7 +97,7 @@ async function start() {
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
     ignoredMarkets: process.env.IGNORED_MARKETS?.split(',').map(m => parseInt(m, 10)) ?? [],
     networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
     vaporizeExcess: VAPORIZE_EXCESS,
   });
 

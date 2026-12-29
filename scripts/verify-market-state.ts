@@ -3,6 +3,7 @@ import { INTEGERS } from '@dolomite-exchange/dolomite-margin/dist/src/lib/Consta
 import { writeFileSync } from 'node:fs';
 import v8 from 'v8';
 import { getDolomiteRiskParams, getLiquidatableDolomiteAccountsWithCertainSupplyAsset } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { updateGasPrice } from '../src/helpers/gas-price-helpers';
 import { dolomite } from '../src/helpers/web3';
 import '../src/lib/env';
@@ -51,7 +52,7 @@ async function start() {
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
     marketId: marketId.toFixed(),
     networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
   });
 
   await marketStore._update();
