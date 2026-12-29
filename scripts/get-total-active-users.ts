@@ -4,6 +4,7 @@ import {
   getDolomiteRiskParams,
   getLiquidatableDolomiteAccounts,
 } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { getSubgraphBlockNumber } from '../src/helpers/block-helper';
 import { dolomite } from '../src/helpers/web3';
 import Logger from '../src/lib/logger';
@@ -39,7 +40,7 @@ async function start() {
     ethereumNodeUrl: process.env.ETHEREUM_NODE_URL,
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
     networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
   });
 
   await marketStore._update();

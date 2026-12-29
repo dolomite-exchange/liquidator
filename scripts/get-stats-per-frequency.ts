@@ -10,6 +10,7 @@ import {
   getTotalUniqueUsers,
   getTotalValueLockedAndFees,
 } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { dolomite } from '../src/helpers/web3';
 import Logger from '../src/lib/logger';
 import '../src/lib/env';
@@ -20,7 +21,7 @@ async function start() {
   Logger.info({
     message: 'Get Stats per Month Configuration:',
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
     subgraphBlocksUrl: process.env.SUBGRAPH_BLOCKS_URL,
   });
 

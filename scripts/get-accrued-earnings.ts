@@ -5,6 +5,7 @@ import { BigNumber, Decimal } from '@dolomite-exchange/dolomite-margin';
 import { INTEGERS } from '@dolomite-exchange/dolomite-margin/dist/src/lib/Constants';
 import axios from 'axios';
 import v8 from 'v8';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { dolomite } from '../src/helpers/web3';
 import { TEN_BI } from '../src/lib/constants';
 import Logger from '../src/lib/logger';
@@ -15,7 +16,7 @@ async function start() {
   Logger.info({
     message: 'Get Accrued Earnings Configuration:',
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
     subgraphBlocksUrl: process.env.SUBGRAPH_BLOCKS_URL,
   });
 

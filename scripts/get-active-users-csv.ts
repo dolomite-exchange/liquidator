@@ -2,6 +2,7 @@ import { formatEther, parseEther } from 'ethers/lib/utils';
 import fs from 'fs';
 import v8 from 'v8';
 import { getAllDolomiteUsersWithPositions, getDolomiteRiskParams } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { dolomite } from '../src/helpers/web3';
 import Logger from '../src/lib/logger';
 import Pageable from '../src/lib/pageable';
@@ -37,7 +38,7 @@ async function start() {
     ethereumNodeUrl: process.env.ETHEREUM_NODE_URL,
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
     networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
   });
 
   await marketStore._update();

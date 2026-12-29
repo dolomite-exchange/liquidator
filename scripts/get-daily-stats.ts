@@ -10,6 +10,7 @@ import {
   getTotalTransactions,
   getTotalValueLockedAndFees,
 } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { dolomite } from '../src/helpers/web3';
 import { TEN_BI } from '../src/lib/constants';
 import Logger from '../src/lib/logger';
@@ -31,7 +32,7 @@ async function start() {
     message: 'Get Daily Stats Configuration:',
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
     networkId: dolomite.networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
     subgraphBlocksUrl: process.env.SUBGRAPH_BLOCKS_URL,
   });
   const startTimestamp: number = 1744848000; // April 17, 2025

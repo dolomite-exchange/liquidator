@@ -2,6 +2,7 @@
 /** @formatter:off */
 /** @formatter:on */
 import v8 from 'v8';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { dolomite } from '../src/helpers/web3';
 import Logger from '../src/lib/logger';
 import '../src/lib/env';
@@ -13,7 +14,7 @@ async function start() {
     message: 'Check Partial Liquidations Configuration:',
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
     networkId: dolomite.networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
     subgraphBlocksUrl: process.env.SUBGRAPH_BLOCKS_URL,
   });
 
