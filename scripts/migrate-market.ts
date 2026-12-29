@@ -5,6 +5,7 @@ import sleep from '@dolomite-exchange/zap-sdk/dist/__tests__/helpers/sleep';
 import { BYTES_EMPTY } from '@dolomite-exchange/zap-sdk/dist/src/lib/Constants';
 import v8 from 'v8';
 import { getApiAccountsFromAddresses, getDolomiteRiskParams } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { dolomite, loadAccounts } from '../src/helpers/web3';
 import { ApiAccount } from '../src/lib/api-types';
 import '../src/lib/env';
@@ -53,7 +54,7 @@ async function start() {
     ethereumNodeUrl: process.env.ETHEREUM_NODE_URL,
     heapSize: `${v8.getHeapStatistics().heap_size_limit / (1024 * 1024)} MB`,
     networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
   });
 
   await marketStore._update();

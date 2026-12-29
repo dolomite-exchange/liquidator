@@ -12,7 +12,9 @@ import {
   isInk,
   isMantle,
 } from '../lib/chain-id';
-import Logger from '../lib/logger';
+import logger from '../lib/logger';
+import BerachainOracleAbi from '../abis/berachain-oracle.json';
+import { dolomite } from './web3';
 
 export enum GasPriceType {
   STANDARD = 'STANDARD',
@@ -66,12 +68,12 @@ export function resetGasPriceWei(): GasPriceResult {
   return gasResult;
 }
 
-export async function updateGasPrice(dolomite: DolomiteMargin) {
+export async function updateGasPrice(_dolomite: DolomiteMargin) {
   let response: GasPriceResult;
   try {
-    response = await getGasPrices(dolomite);
+    response = await getGasPrices(_dolomite);
   } catch (error: any) {
-    Logger.error({
+    logger.error({
       at: 'updateGasPrice',
       message: 'Failed to retrieve gas prices',
       error,
@@ -79,7 +81,7 @@ export async function updateGasPrice(dolomite: DolomiteMargin) {
     return;
   }
 
-  Logger.info({
+  logger.info({
     at: 'updateGasPrice',
     message: 'Updating gas price',
     gasPrice: response,
@@ -136,8 +138,8 @@ export function isGasSpikeProtectionEnabled(): boolean {
   return process.env.GAS_SPIKE_PROTECTION === 'true';
 }
 
-async function getGasPrices(dolomite: DolomiteMargin): Promise<GasPriceResult> {
-  Logger.info({
+async function getGasPrices(_dolomite: DolomiteMargin): Promise<GasPriceResult> {
+  logger.info({
     message: '#getGasPrices: Fetching gas prices',
   });
 
@@ -150,7 +152,7 @@ async function getGasPrices(dolomite: DolomiteMargin): Promise<GasPriceResult> {
       gasLimit: getBlockGasLimit(),
     };
   } else if (isArbitrum(networkId)) {
-    const result = await dolomite.arbitrumGasInfo!.getPricesInWei();
+    const result = await _dolomite.arbitrumGasInfo!.getPricesInWei();
     return {
       type: GasPriceType.STANDARD,
       gasPriceWei: result.perArbGasTotal,
@@ -159,7 +161,7 @@ async function getGasPrices(dolomite: DolomiteMargin): Promise<GasPriceResult> {
   } else if (isBase(networkId)) {
     return getStandardOrEip1559GasPrice();
   } else if (isBerachain(networkId)) {
-    return getBerachainGasPrice(dolomite);
+    return getBerachainGasPrice();
   } else if (isBsc(networkId)) {
     return getStandardOrEip1559GasPrice();
   } else if (isEthereum(networkId)) {
@@ -175,7 +177,7 @@ async function getGasPrices(dolomite: DolomiteMargin): Promise<GasPriceResult> {
     };
   } else {
     const errorMessage = `Could not find network ID ${networkId}`;
-    Logger.error({
+    logger.error({
       at: 'getGasPrices',
       message: errorMessage,
     });
@@ -209,7 +211,7 @@ async function getStandardOrEip1559GasPrice(): Promise<GasPriceResult> {
 
 const TEN = new BigNumber(10);
 
-async function getBerachainGasPrice(dolomite: DolomiteMargin): Promise<GasPriceResult> {
+async function getBerachainGasPrice(): Promise<GasPriceResult> {
   const provider = new ethers.providers.JsonRpcProvider(process.env.ETHEREUM_NODE_URL);
   const feeData = await provider.getFeeData();
   if (feeData.maxPriorityFeePerGas === null || feeData.lastBaseFeePerGas === null) {
@@ -219,9 +221,9 @@ async function getBerachainGasPrice(dolomite: DolomiteMargin): Promise<GasPriceR
 
   let priorityFeeWei: BigNumber;
   try {
-    priorityFeeWei = await getPriorityFeeForBerachain(dolomite);
+    priorityFeeWei = await getPriorityFeeForBerachain();
   } catch (e) {
-    Logger.error({
+    logger.error({
       message: 'Could not get priority fee for Berachain due to error',
       error: e,
     });
@@ -236,7 +238,7 @@ async function getBerachainGasPrice(dolomite: DolomiteMargin): Promise<GasPriceR
   };
 }
 
-async function getPriorityFeeForBerachain(dolomite: DolomiteMargin): Promise<BigNumber> {
+async function getPriorityFeeForBerachain(): Promise<BigNumber> {
   let wbtcPrice: Decimal;
   let beraPrice: Decimal;
   try {
@@ -247,7 +249,15 @@ async function getPriorityFeeForBerachain(dolomite: DolomiteMargin): Promise<Big
     wbtcPrice = (await dolomite.getters.getMarketPrice(new BigNumber(4))).div(TEN.pow(28));
     beraPrice = (await dolomite.getters.getMarketPrice(new BigNumber(1))).div(TEN.pow(18));
   }
-  const gasLimit = new BigNumber(38_000);
+
+  let gasLimit: BigNumber;
+  try {
+    const provider = new ethers.providers.JsonRpcProvider(process.env.ETHEREUM_NODE_URL!);
+    const contract = new ethers.Contract('0x622c8d85f0197efd2e4730ad5d78cf39c715b49d', BerachainOracleAbi, provider);
+    gasLimit = new BigNumber(await contract.functions.gasLimit());
+  } catch (e) {
+    gasLimit = new BigNumber(20_000);
+  }
 
   return wbtcPrice
     .div(TEN.pow(8))

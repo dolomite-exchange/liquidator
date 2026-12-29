@@ -14,6 +14,7 @@ import {
   getLiquidatableDolomiteAccountsWithCertainBorrowAsset,
   getLiquidatableDolomiteAccountsWithCertainSupplyAsset,
 } from '../src/clients/dolomite';
+import { getActiveSubgraphUrl } from '../src/clients/subgraph';
 import { getGasPriceWeiWithModifications, updateGasPrice } from '../src/helpers/gas-price-helpers';
 import { dolomite, loadAccounts } from '../src/helpers/web3';
 import { ApiAccount, ApiBalance, ApiMarket } from '../src/lib/api-types';
@@ -27,6 +28,8 @@ import MarketStore from '../src/stores/market-store';
 import sleep from '@dolomite-exchange/zap-sdk/dist/__tests__/helpers/sleep';
 
 const LARGE_AMOUNT_THRESHOLD_USD = new BigNumber(`${1_000_000}`);
+// const LARGE_AMOUNT_THRESHOLD_USD = new BigNumber(`${100_000}`);
+// const LARGE_AMOUNT_THRESHOLD_USD = new BigNumber(`${1_000}`);
 // const LARGE_AMOUNT_THRESHOLD_USD = new BigNumber(`${0}`);
 
 const TEN = new BigNumber('10');
@@ -194,7 +197,7 @@ async function start() {
     marketId: marketId.toFixed(),
     market: marketName,
     networkId,
-    subgraphUrl: process.env.SUBGRAPH_URL,
+    subgraphUrl: getActiveSubgraphUrl(),
   });
 
   await marketStore._update();
