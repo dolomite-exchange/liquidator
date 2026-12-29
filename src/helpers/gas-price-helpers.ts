@@ -1,18 +1,20 @@
 import { BigNumber, Decimal, DolomiteMargin, Integer } from '@dolomite-exchange/dolomite-margin';
 import axios from 'axios';
 import { ethers } from 'ethers';
+import { Network } from '@dolomite-exchange/zap-sdk';
 import {
   ChainId,
   isArbitrum,
   isBase,
   isBerachain,
-  isBotanix,
   isBsc,
   isEthereum,
   isInk,
   isMantle,
 } from '../lib/chain-id';
 import logger from '../lib/logger';
+import BerachainOracleAbi from '../abis/berachain-oracle.json';
+import { dolomite } from './web3';
 
 export enum GasPriceType {
   STANDARD = 'STANDARD',
@@ -46,16 +48,22 @@ export type GasPriceResult = GasPriceStandard | GasPriceEip1559;
 const ONE_GWEI_IN_WEI_UNITS = new BigNumber('1000000000');
 const MULTIPLIER = new BigNumber(process.env.GAS_PRICE_MULTIPLIER as string);
 const ADDITION_WEI = new BigNumber(process.env.GAS_PRICE_ADDITION_WEI as string);
-const STANDARD_BLOCK_GAS_LIMIT = new BigNumber(15_000_000);
+const STANDARD_BLOCK_GAS_LIMIT = new BigNumber(16_000_000);
+const ARBITRUM_BLOCK_GAS_LIMIT = new BigNumber(32_000_000);
 
 let gasResult: GasPriceResult;
 resetGasPriceWei()
+
+function getBlockGasLimit(): BigNumber {
+  const networkId = Number(process.env.NETWORK_ID);
+  return networkId === Network.ARBITRUM_ONE ? ARBITRUM_BLOCK_GAS_LIMIT : STANDARD_BLOCK_GAS_LIMIT;
+}
 
 export function resetGasPriceWei(): GasPriceResult {
   gasResult = {
     type: GasPriceType.STANDARD,
     gasPriceWei: new BigNumber(process.env.INITIAL_GAS_PRICE_WEI as string),
-    gasLimit: STANDARD_BLOCK_GAS_LIMIT,
+    gasLimit: getBlockGasLimit(),
   }
   return gasResult;
 }
@@ -136,33 +144,24 @@ async function getGasPrices(_dolomite: DolomiteMargin): Promise<GasPriceResult> 
   });
 
   const networkId = Number(process.env.NETWORK_ID);
-  if (networkId === ChainId.PolygonZkEvm) {
-    const response = await axios.get('https://gasstation.polygon.technology/zkevm');
-    return {
-      type: GasPriceType.STANDARD,
-      gasPriceWei: new BigNumber(response.data.fast).times(ONE_GWEI_IN_WEI_UNITS),
-      gasLimit: STANDARD_BLOCK_GAS_LIMIT,
-    };
-  } else if (networkId === ChainId.XLayer) {
+  if (networkId === ChainId.XLayer) {
     const response = await axios.get('https://rpc.xlayer.tech/gasstation');
     return {
       type: GasPriceType.STANDARD,
       gasPriceWei: new BigNumber(response.data.fast).times(ONE_GWEI_IN_WEI_UNITS),
-      gasLimit: STANDARD_BLOCK_GAS_LIMIT,
+      gasLimit: getBlockGasLimit(),
     };
   } else if (isArbitrum(networkId)) {
     const result = await _dolomite.arbitrumGasInfo!.getPricesInWei();
     return {
       type: GasPriceType.STANDARD,
       gasPriceWei: result.perArbGasTotal,
-      gasLimit: STANDARD_BLOCK_GAS_LIMIT,
+      gasLimit: getBlockGasLimit(),
     };
   } else if (isBase(networkId)) {
     return getStandardOrEip1559GasPrice();
   } else if (isBerachain(networkId)) {
-    return getBerachainGasPrice(_dolomite);
-  } else if (isBotanix(networkId)) {
-    return getStandardOrEip1559GasPrice();
+    return getBerachainGasPrice();
   } else if (isBsc(networkId)) {
     return getStandardOrEip1559GasPrice();
   } else if (isEthereum(networkId)) {
@@ -198,7 +197,7 @@ async function getStandardOrEip1559GasPrice(): Promise<GasPriceResult> {
     return {
       type: GasPriceType.STANDARD,
       gasPriceWei: new BigNumber(feeData.gasPrice.toString()),
-      gasLimit: STANDARD_BLOCK_GAS_LIMIT,
+      gasLimit: getBlockGasLimit(),
     };
   }
 
@@ -206,39 +205,40 @@ async function getStandardOrEip1559GasPrice(): Promise<GasPriceResult> {
     type: GasPriceType.EIP_1559,
     baseFeeWei: new BigNumber(feeData.lastBaseFeePerGas.toString()),
     priorityFeeWei: new BigNumber(feeData.maxPriorityFeePerGas.toString()),
-    gasLimit: STANDARD_BLOCK_GAS_LIMIT,
+    gasLimit: getBlockGasLimit(),
   };
 }
 
 const TEN = new BigNumber(10);
 
-async function getBerachainGasPrice(_dolomite: DolomiteMargin): Promise<GasPriceResult> {
+async function getBerachainGasPrice(): Promise<GasPriceResult> {
   const provider = new ethers.providers.JsonRpcProvider(process.env.ETHEREUM_NODE_URL);
   const feeData = await provider.getFeeData();
   if (feeData.maxPriorityFeePerGas === null || feeData.lastBaseFeePerGas === null) {
     return Promise.reject(new Error('No gas data found!'));
   }
+  const blockPriorityFee = new BigNumber(feeData.maxPriorityFeePerGas.toString());
 
   let priorityFeeWei: BigNumber;
   try {
-    priorityFeeWei = await getPriorityFeeForBerachain(_dolomite);
+    priorityFeeWei = await getPriorityFeeForBerachain();
   } catch (e) {
     logger.error({
       message: 'Could not get priority fee for Berachain due to error',
       error: e,
     });
-    priorityFeeWei = new BigNumber(feeData.maxPriorityFeePerGas.toString());
+    priorityFeeWei = blockPriorityFee;
   }
 
   return {
     type: GasPriceType.EIP_1559,
     baseFeeWei: new BigNumber(feeData.lastBaseFeePerGas.toString()),
-    priorityFeeWei,
-    gasLimit: STANDARD_BLOCK_GAS_LIMIT,
+    priorityFeeWei: BigNumber.maximum(priorityFeeWei, blockPriorityFee),
+    gasLimit: getBlockGasLimit(),
   };
 }
 
-async function getPriorityFeeForBerachain(_dolomite: DolomiteMargin): Promise<BigNumber> {
+async function getPriorityFeeForBerachain(): Promise<BigNumber> {
   let wbtcPrice: Decimal;
   let beraPrice: Decimal;
   try {
@@ -246,16 +246,24 @@ async function getPriorityFeeForBerachain(_dolomite: DolomiteMargin): Promise<Bi
     wbtcPrice = new BigNumber(data.prices['0x0555e30da8f98308edb960aa94c0db47230d2b9c'])
     beraPrice = new BigNumber(data.prices['0x6969696969696969696969696969696969696969'])
   } catch (e) {
-    wbtcPrice = (await _dolomite.getters.getMarketPrice(new BigNumber(4))).div(TEN.pow(28));
-    beraPrice = (await _dolomite.getters.getMarketPrice(new BigNumber(1))).div(TEN.pow(18));
+    wbtcPrice = (await dolomite.getters.getMarketPrice(new BigNumber(4))).div(TEN.pow(28));
+    beraPrice = (await dolomite.getters.getMarketPrice(new BigNumber(1))).div(TEN.pow(18));
   }
-  const gasLimit = new BigNumber(125_000);
+
+  let gasLimit: BigNumber;
+  try {
+    const provider = new ethers.providers.JsonRpcProvider(process.env.ETHEREUM_NODE_URL!);
+    const contract = new ethers.Contract('0x622c8d85f0197efd2e4730ad5d78cf39c715b49d', BerachainOracleAbi, provider);
+    gasLimit = new BigNumber(await contract.functions.gasLimit());
+  } catch (e) {
+    gasLimit = new BigNumber(20_000);
+  }
 
   return wbtcPrice
     .div(TEN.pow(8))
     .div(beraPrice)
     .div(gasLimit)
     .times(TEN.pow(18))
-    .times(1.05) // Add a 5% buffer
+    .times(1.03) // Add a 3% buffer
     .integerValue();
 }

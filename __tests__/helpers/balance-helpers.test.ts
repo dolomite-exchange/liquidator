@@ -8,6 +8,7 @@ import AccountStore from '../../src/stores/account-store';
 import BalanceStore from '../../src/stores/balance-store';
 import BlockStore from '../../src/stores/block-store';
 import MarketStore from '../../src/stores/market-store';
+import { ApiBalance } from '../../src/lib/api-types';
 
 // eslint-disable-next-line max-len
 const ACCOUNT_ID_1 = '0xb5dd5cfa0577b53aeb7b6ed4662794d5a44affbe-103576997491961730661524320610884432955705929610587706488872870347971589683830';

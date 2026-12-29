@@ -47,7 +47,7 @@ if (NETWORK_ID === ChainId.ArbitrumOne) {
     throw new Error('Invalid ODOS referral code');
   }
 }
-if (NETWORK_ID === ChainId.Berachain || NETWORK_ID === ChainId.Botanix) {
+if (NETWORK_ID === ChainId.Berachain) {
   if (!referralInfo.oogaBoogaApiKey) {
     throw new Error('No API key found for Ooga Booga');
   }
@@ -453,6 +453,10 @@ async function _liquidateAccountAndSellWithGenericLiquidity(
         marketToOracleMap,
         { isLiquidation: true, isVaporizable },
       );
+      Logger.info({
+        message: 'Zap outputs for async liquidations:',
+        zapOutputs: outputs,
+      });
     }
 
     if (outputs.length === 0) {

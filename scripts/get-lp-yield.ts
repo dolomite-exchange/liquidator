@@ -12,11 +12,9 @@ const LAUNCH_TIMESTAMP_MAP: Record<Network, number> = {
   [Network.ARBITRUM_ONE]: 1665619200, // October 13, 2022, at 00:00:00 AM UTC
   [Network.BASE]: 1734566400, // December 19, 2024, at 00:00:00 AM UTC
   [Network.BERACHAIN]: 1737763200, // January 25, 2025, at 00:00:00 AM UTC
-  [Network.BOTANIX]: 1750636800, // June 23, 2025, at 00:00:00 AM UTC
   [Network.ETHEREUM]: 1750550400, // June 22, 2025, at 00:00:00 AM UTC
   [Network.INK]: 1734566400, // December 19, 2024, at 00:00:00 AM UTC
   [Network.MANTLE]: 1714348800, // April 29, 2024, at 00:00:00 AM UTC
-  [Network.POLYGON_ZKEVM]: 1706832000, // February 2, 2025, at 00:00:00 AM UTC
   [Network.X_LAYER]: 1714348800, // April 29, 2025, at 00:00:00 AM UTC
 }
 
@@ -42,12 +40,12 @@ async function start() {
   });
 
   const launchTimestamp = LAUNCH_TIMESTAMP_MAP[dolomite.networkId];
-  let startTimestamp = 1704067200; // January 1, 2024 (00:00:00 UTC)
+  let startTimestamp = 1735689600; // January 1, 2025 (00:00:00 UTC)
   if (startTimestamp < launchTimestamp) {
     startTimestamp = launchTimestamp;
   }
 
-  const endTimestamp = 1735603200; // December 31, 2025 (00:00:00 UTC)
+  const endTimestamp = 1767139200; // December 31, 2025 (00:00:00 UTC)
   const timestamps: number[] = [];
   for (let i = startTimestamp; i < endTimestamp; i += 86400) {
     timestamps.push(i);

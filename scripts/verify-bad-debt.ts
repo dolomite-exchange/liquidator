@@ -23,8 +23,8 @@ import MarketStore from '../src/stores/market-store';
 
 const VAPORIZE_EXCESS = process.env.VAPORIZE_EXCESS === 'true';
 
-// const SMALL_BORROW_THRESHOLD = new BigNumber(1_000);
-const SMALL_BORROW_THRESHOLD = new BigNumber(100);
+const SMALL_BORROW_THRESHOLD = new BigNumber(1_000);
+// const SMALL_BORROW_THRESHOLD = new BigNumber(100);
 // const SMALL_BORROW_THRESHOLD = new BigNumber(0);
 
 const TEN = new BigNumber('10');
@@ -48,12 +48,10 @@ const NETWORK_TO_PRICE_OVERRIDE_MAP: Record<ChainId, Record<string, Decimal | un
   [ChainId.Berachain]: {
     // 1: new BigNumber('6'), // BERA
   },
-  [ChainId.Botanix]: {},
   [ChainId.Bsc]: {},
   [ChainId.Ethereum]: {},
   [ChainId.Ink]: {},
   [ChainId.Mantle]: {},
-  [ChainId.PolygonZkEvm]: {},
   [ChainId.XLayer]: {},
 }
 
